@@ -5,3 +5,4 @@ statsmodels
 pmdarima
 chronos-forecasting
 matplotlib
+joblib
