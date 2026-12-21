@@ -21,8 +21,9 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import M, WINDOWS            # noqa: E402
-from data import load_panel, RESULTS     # noqa: E402
+from data import load_panel              # noqa: E402
 from metrics import mae, bias_pct, mase  # noqa: E402
+from output import save                  # noqa: E402
 
 MODEL_ID = "amazon/chronos-2"
 COVARIATES = ["promo", "state_holiday", "school_holiday"]
@@ -74,6 +75,7 @@ def run(window: str, n_stores: int | None = None, pipeline=None) -> pd.DataFrame
                 "mase": mase(y_train, y_test, yhat, M),
                 "mae_eur": mae(y_test, yhat),
                 "bias_pct": bias_pct(y_test, yhat),
+                "yhat": list(yhat),
             })
         print(f"{variant}: {time.time() - t0:.0f} s für {len(stores)} Filialen", flush=True)
     return pd.DataFrame(rows)
@@ -86,8 +88,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     res = run(args.window, args.n)
-    out = RESULTS / f"chronos2_{args.window}.csv"
-    res.to_csv(out, index=False)
+    out = save(res, "chronos2", args.window, is_test=args.n is not None)
     print("\nMedian über Filialen:")
     print(res.groupby("variant")[["mase", "mae_eur", "bias_pct"]].median().round(3).to_string())
     print(f"\nGespeichert: {out}")

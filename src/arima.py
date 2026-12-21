@@ -21,8 +21,9 @@ from joblib import Parallel, delayed
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import M, WINDOWS   # noqa: E402
-from data import load_panel, RESULTS          # noqa: E402
+from data import load_panel                   # noqa: E402
 from metrics import mae, bias_pct, mase       # noqa: E402
+from output import save                       # noqa: E402
 
 
 def fit_autoarima(y_train, h):
@@ -53,6 +54,7 @@ def run_one_store(window: str, store, y_train, y_test) -> dict:
             "mase": mase(y_train, y_test, yhat, M),
             "mae_eur": mae(y_test, yhat),
             "bias_pct": bias_pct(y_test, yhat),
+            "yhat": list(yhat),
         })
     except Exception as exc:
         row["error"] = str(exc)[:200]
@@ -87,8 +89,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     res = run(args.window, args.n)
-    out = RESULTS / f"arima_{args.window}.csv"
-    res.to_csv(out, index=False)
+    out = save(res, "arima", args.window, is_test=args.n is not None)
 
     print(f"\nFehler: {res['error'].notna().sum() if 'error' in res else 0}")
     if "order" in res:
