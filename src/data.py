@@ -6,6 +6,8 @@ t-6 immer die gleiche Position in der Vorwoche trifft.
 
 Ausführen:  python src/data.py
 """
+from __future__ import annotations
+
 from pathlib import Path
 
 import pandas as pd
