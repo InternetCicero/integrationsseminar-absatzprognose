@@ -8,3 +8,7 @@ __pycache__/
 *.pyc
 .venv/
 .ipynb_checkpoints/
+
+# Laufprotokolle
+results/*.log
+nohup.out

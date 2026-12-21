@@ -7,6 +7,8 @@ Ausführen:
     python src/arima.py            # Validierungsfenster, alle Filialen
     python src/arima.py T1 5       # Testfenster T1, nur 5 Filialen (Test)
 """
+from __future__ import annotations
+
 import argparse
 import sys
 import time
@@ -18,15 +20,16 @@ import pmdarima as pm
 from joblib import Parallel, delayed
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from config import M, HORIZON_DAYS, WINDOWS   # noqa: E402
+from config import M, WINDOWS   # noqa: E402
 from data import load_panel, RESULTS          # noqa: E402
 from metrics import mae, bias_pct, mase       # noqa: E402
 
 
 def fit_autoarima(y_train, h):
     """Passt AutoARIMA an und gibt Prognose, Ordnung und AICc zurück."""
+    scale = y_train.std()  # ohne Skalierung scheitert die Schätzung numerisch
     model = pm.auto_arima(
-        y_train,
+        y_train / scale,
         seasonal=True,
         m=M,
         information_criterion="aicc",
@@ -34,7 +37,7 @@ def fit_autoarima(y_train, h):
         suppress_warnings=True,
         error_action="ignore",
     )
-    forecast = np.asarray(model.predict(n_periods=h), float)
+    forecast = np.asarray(model.predict(n_periods=h), float) * scale
     return forecast, model.order, model.seasonal_order, model.aicc()
 
 

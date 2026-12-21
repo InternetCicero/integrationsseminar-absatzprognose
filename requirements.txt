@@ -3,6 +3,6 @@ pandas
 numpy
 statsmodels
 pmdarima
-chronos-forecasting
+chronos-forecasting>=2.0
 matplotlib
 joblib
