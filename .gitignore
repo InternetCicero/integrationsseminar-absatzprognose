@@ -1,0 +1,10 @@
+# Kaggle-Rohdaten nicht versionieren (Lizenz)
+data/*
+!data/.gitkeep
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/

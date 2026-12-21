@@ -1,0 +1,7 @@
+# Versionen nach Installation mit `pip freeze` fixieren
+pandas
+numpy
+statsmodels
+pmdarima
+chronos-forecasting
+matplotlib
