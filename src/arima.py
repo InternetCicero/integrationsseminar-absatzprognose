@@ -4,7 +4,7 @@ Modell: AutoARIMA mit saisonaler Periode m=6, Auswahl nach AICc,
 trainiert nur auf Daten vor dem Fensterbeginn.
 
 Ausführen:
-    python src/arima.py            # Validierungsfenster, alle Filialen
+    python src/arima.py            # Testfenster T1, alle Filialen
     python src/arima.py T1 5       # Testfenster T1, nur 5 Filialen (Test)
 """
 from __future__ import annotations
@@ -84,7 +84,7 @@ def run(window: str, n_stores: int | None = None, n_jobs: int = -1) -> pd.DataFr
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("window", nargs="?", default="VAL", choices=list(WINDOWS))
+    parser.add_argument("window", nargs="?", default="T1", choices=list(WINDOWS))
     parser.add_argument("n", nargs="?", type=int, default=None)
     args = parser.parse_args()
 

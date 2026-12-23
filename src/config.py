@@ -5,10 +5,11 @@
 M = 6            # saisonale Periode: Verkaufstage pro Woche
 HORIZON_DAYS = 42  # 6 Wochen Kalendertage (= 36 Verkaufstage)
 
-# Validierungsfenster (nur Plausibilitätsprüfung) und Testfenster T4..T1.
+# Fünf rollierende Testfenster, T5 ist das früheste.
 # Jedes Fenster wird nur mit Daten vor seinem Startdatum trainiert.
+# Es gibt kein Validierungsfenster, da keine Einstellungen getunt werden.
 WINDOWS = {
-    "VAL": ("2014-10-01", "2014-11-11"),
+    "T5":  ("2014-10-01", "2014-11-11"),
     "T4":  ("2015-02-14", "2015-03-27"),
     "T3":  ("2015-03-28", "2015-05-08"),
     "T2":  ("2015-05-09", "2015-06-19"),

@@ -3,7 +3,7 @@
 Kovariaten: Promotion, gesetzlicher Feiertag, Schulferien.
 Diese Werte sind im Prognosezeitraum bekannt (Promo-Plan, Kalender).
 Ausführen:
-    python src/arimax.py            # Validierungsfenster, alle Filialen
+    python src/arimax.py            # Testfenster T1, alle Filialen
     python src/arimax.py T1 2       # Testfenster T1, nur 2 Filialen (Test)
 """
 from __future__ import annotations
@@ -106,7 +106,7 @@ def run(window: str, n_stores: int | None = None, n_jobs: int = -1) -> pd.DataFr
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("window", nargs="?", default="VAL", choices=list(WINDOWS))
+    parser.add_argument("window", nargs="?", default="T1", choices=list(WINDOWS))
     parser.add_argument("n", nargs="?", type=int, default=None)
     args = parser.parse_args()
 

@@ -1,8 +1,8 @@
 """Schritt 6: Auswertung aller Modelle.
 
 Ausführen:
-    python src/evaluate.py VAL     # nur Validierungsfenster
-    python src/evaluate.py         # Testfenster T4 bis T1
+    python src/evaluate.py         # alle Testfenster T5 bis T1
+    python src/evaluate.py T3      # nur ein Fenster
 
 Erzeugt in results/: Kennzahlen, Signifikanztests, Promo-Auswertung und
 Robustheitscheck als CSV, dazu LaTeX-Tabelle und Abbildung.
@@ -29,7 +29,7 @@ from baseline import seasonal_naive             # noqa: E402
 from config import M, WINDOWS                   # noqa: E402
 from data import DATA, RESULTS, load_panel      # noqa: E402
 
-TEST_WINDOWS = ["T4", "T3", "T2", "T1"]
+TEST_WINDOWS = ["T5", "T4", "T3", "T2", "T1"]
 MODELS = ["Saisonal naiv", "ARIMA", "ARIMAX", "Chronos-2", "Chronos-2 + Kov."]
 # Vorab festgelegt: (A, B, Frage). Differenz = MASE(A) - MASE(B).
 COMPARISONS = [

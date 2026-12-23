@@ -6,8 +6,8 @@ Historie vor dem Fensterbeginn als Kontext. Punktprognose ist der Median
 (cross_learning=False), wie bei ARIMA und ARIMAX.
 
 Ausführen:
-    python src/chronos2.py            # Validierungsfenster, alle Filialen
-    python src/chronos2.py VAL 5      # nur 5 Filialen (Test)
+    python src/chronos2.py            # Testfenster T1, alle Filialen
+    python src/chronos2.py T1 5       # nur 5 Filialen (Test)
 """
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def run(window: str, n_stores: int | None = None, pipeline=None) -> pd.DataFrame
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("window", nargs="?", default="VAL", choices=list(WINDOWS))
+    parser.add_argument("window", nargs="?", default="T1", choices=list(WINDOWS))
     parser.add_argument("n", nargs="?", type=int, default=None)
     args = parser.parse_args()
 

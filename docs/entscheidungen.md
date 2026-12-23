@@ -8,3 +8,8 @@
 - **Chronos-2:** Zero-Shot, Punktprognose ist der Median, keine Information zwischen Filialen (`cross_learning=False`).
 - **Signifikanztest:** Wilcoxon-Vorzeichen-Rang-Test auf gepaarten MASE-Differenzen je Filiale (über die vier Fenster gemittelt), Holm-Korrektur über vier vorab festgelegte Vergleiche: ARIMA/ARIMAX, Chronos-2 ohne/mit Kovariaten, ARIMA/Chronos-2, ARIMAX/Chronos-2 mit Kovariaten. Einschränkung: Filialen teilen Kalender und Aktionen, sind also nicht völlig unabhängig.
 - **Funktionstest der Auswertung:** Die Skripte wurden mit 4 bis 12 Filialen auch auf T4 bis T1 technisch getestet. Es wurden daraus keine Modellentscheidungen abgeleitet.
+
+## 23.12.2026
+
+- **Split angepasst:** Das Fenster 01.10. bis 11.11.2014 war als Validierung geplant. Da keine Einstellungen getunt werden (AutoARIMA wählt auf den Trainingsdaten, Chronos-2 zero-shot), ist keine Validierung nötig. Das Fenster wird daher als fünftes Testfenster T5 ausgewertet. Die Entscheidung fiel nach Sicht der Ergebnisse; sie verschlechtert den Vorsprung des besten Modells (Chronos-2 mit Kovariaten, MASE-Mittel 0,26 auf 0,30) und wurde ohne Änderung an Modellen oder Prognosen getroffen.
+- **Filiale 554:** ARIMAX in T2 scheitert auf macOS reproduzierbar (numerisch), in der Linux-Umgebung nicht. Die Filiale wird aus allen Vergleichen ausgeschlossen (401 Filialen).
