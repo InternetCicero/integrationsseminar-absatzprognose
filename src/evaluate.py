@@ -116,17 +116,18 @@ def significance(m) -> pd.DataFrame:
     return out
 
 
-def de(x, digits=2, sign=False):
-    return f"{x:{'+' if sign else ''}.{digits}f}".replace("-", "$-$").replace(".", "{,}")
+def de(x, digits=3, sign=False):
+    """Deutsche Zahl für LaTeX; vermeidet '-0,0' bei gerundeter Null."""
+    if round(x, digits) == 0:
+        x = 0.0
+    return f"{x:{'+' if sign and x != 0 else ''}.{digits}f}".replace("-", "$-$").replace(".", "{,}")
 
 
 def latex_table(t, windows, n) -> str:
     cols = windows + (["Mittel"] if len(windows) > 1 else [])
     last = cols[-1]
-    lines = [r"\begin{table}[H]", r"  \centering",
-             rf"  \caption{{Prognosegüte je Testfenster (Median über {n} Filialen)}}",
-             r"  \label{tab:ergebnisse}",
-             rf"  \begin{{tabular}}{{l{'r' * len(cols)}rr}}", r"    \toprule",
+    lines = [r"\begin{table}[H]", r"  \centering", r"  \small",
+             rf"  \begin{{tabular}}{{@{{}}l{'r' * len(cols)}rr@{{}}}}", r"    \toprule",
              rf"    & \multicolumn{{{len(cols)}}}{{c}}{{MASE}} & MAE (Euro) & Bias (\%) \\",
              "    Modell & " + " & ".join(cols) + rf" & {last} & {last} \\", r"    \midrule"]
     best = {c: t[("mase", c)].idxmin() for c in cols}
@@ -136,7 +137,10 @@ def latex_table(t, windows, n) -> str:
         cells += [f"{t.loc[name, ('mae_eur', last)]:.0f}",
                   de(t.loc[name, ("bias_pct", last)], 1, sign=True)]
         lines.append(f"    {name} & " + " & ".join(cells) + r" \\")
-    return "\n".join(lines + [r"    \bottomrule", r"  \end{tabular}", r"\end{table}"]) + "\n"
+    return "\n".join(lines + [
+        r"    \bottomrule", r"  \end{tabular}",
+        rf"  \caption{{Prognosegüte je Testfenster (Median über {n} Filialen)}}",
+        r"  \label{tab:ergebnisse}", r"\end{table}"]) + "\n"
 
 
 def figure(t, windows, path):
