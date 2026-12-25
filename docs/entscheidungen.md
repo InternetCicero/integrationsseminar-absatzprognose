@@ -13,3 +13,8 @@
 
 - **Split angepasst:** Das Fenster 01.10. bis 11.11.2014 war als Validierung geplant. Da keine Einstellungen getunt werden (AutoARIMA wählt auf den Trainingsdaten, Chronos-2 zero-shot), ist keine Validierung nötig. Das Fenster wird daher als fünftes Testfenster T5 ausgewertet. Die Entscheidung fiel nach Sicht der Ergebnisse; sie verschlechtert den Vorsprung des besten Modells (Chronos-2 mit Kovariaten, MASE-Mittel 0,26 auf 0,30) und wurde ohne Änderung an Modellen oder Prognosen getroffen.
 - **Filiale 554:** ARIMAX in T2 scheitert auf macOS reproduzierbar (numerisch), in der Linux-Umgebung nicht. Die Filiale wird aus allen Vergleichen ausgeschlossen (401 Filialen).
+
+## 25.12.2026
+
+- **Ergänzende Analyse, nachträglich:** Lineare Regression (OLS je Filiale) mit Wochentags-Dummies, Promotion, Feiertag und Schulferien, zusätzlich in einer Variante mit Promotionseffekt je Wochentag (Interaktion). Anlass: Der Promotionseffekt ist nicht an allen Wochentagen gleich, was ARIMAX mit einem einzigen Promotionskoeffizienten nicht abbildet. Die Analyse wurde nach Sicht der Hauptergebnisse ergänzt und ist als solche zu berichten, nicht als Teil des ursprünglichen Designs. Skript: src/regression_promo_wochentag.py, gleiche Filialen (401) und Fenster.
+- Erstes Ergebnis (Linux-Umgebung): MASE-Mittel Regression 0,326, Regression mit Interaktion 0,296.
