@@ -66,7 +66,7 @@ def main():
     t = t[~t["Store"].isin(a.ohne)]
     print(f"Filialen: {t['Store'].nunique()}")
 
-    zeilen = []
+    zeilen, tagesprognosen = [], []
     for filiale, d in t.groupby("Store"):
         for f, start in FENSTER.items():
             tr = d[d["Date"] < start]
@@ -79,6 +79,9 @@ def main():
             for name, inter in (("Regression", False), ("Regression + Inter.", True)):
                 b = np.linalg.lstsq(design(tr, inter), y, rcond=None)[0]
                 prog[name] = design(te, inter) @ b
+                tagesprognosen.append(pd.DataFrame({
+                    "Fenster": f, "variant": "interaktion" if inter else "ohne",
+                    "store": filiale, "date": te["Date"].to_numpy(), "yhat": prog[name].round(2)}))
             for name, p in prog.items():
                 e = np.abs(z - p)
                 zeilen.append((filiale, f, name, e.mean() / nenner,
@@ -87,6 +90,12 @@ def main():
     r = pd.DataFrame(zeilen, columns=["Store", "Fenster", "Modell", "MASE",
                                       "MASE_oF", "MAE", "Bias"])
     r.to_csv(a.ausgabe, index=False)
+
+    # Tagesprognosen im Format der übrigen Modelle, damit evaluate.py sie auswertet
+    tp = pd.concat(tagesprognosen)
+    for f in FENSTER:
+        tp[tp["Fenster"] == f].drop(columns="Fenster").to_csv(
+            f"results/regression_{f}_prognosen.csv", index=False)
 
     # Median über die Filialen je Fenster, danach Mittel über die Fenster
     med = r.groupby(["Modell", "Fenster"])[["MASE", "MASE_oF", "MAE", "Bias"]].median()

@@ -18,3 +18,4 @@
 
 - **Ergänzende Analyse, nachträglich:** Lineare Regression (OLS je Filiale) mit Wochentags-Dummies, Promotion, Feiertag und Schulferien, zusätzlich in einer Variante mit Promotionseffekt je Wochentag (Interaktion). Anlass: Der Promotionseffekt ist nicht an allen Wochentagen gleich, was ARIMAX mit einem einzigen Promotionskoeffizienten nicht abbildet. Die Analyse wurde nach Sicht der Hauptergebnisse ergänzt und ist als solche zu berichten, nicht als Teil des ursprünglichen Designs. Skript: src/regression_promo_wochentag.py, gleiche Filialen (401) und Fenster.
 - Erstes Ergebnis (Linux-Umgebung): MASE-Mittel Regression 0,326, Regression mit Interaktion 0,296.
+- **Darstellung:** Die Regressionsmodelle erscheinen in Tabelle und Signifikanztest als eigener Block „Ergänzende Analyse“ mit eigener Holm-Korrektur. In der Abbildung wird nur die Regression mit Interaktion gezeigt, weil die Variante ohne Interaktion fast deckungsgleich mit ARIMAX liegt.

@@ -31,6 +31,13 @@ from data import DATA, RESULTS, load_panel      # noqa: E402
 
 TEST_WINDOWS = ["T5", "T4", "T3", "T2", "T1"]
 MODELS = ["Saisonal naiv", "ARIMA", "ARIMAX", "Chronos-2", "Chronos-2 + Kov."]
+# Ergänzende Analyse, nachträglich hinzugefügt (docs/entscheidungen.md, 25.12.2026).
+# Wird nur einbezogen, wenn regression_promo_wochentag.py gelaufen ist.
+EXTRA = ["Regression", "Regression + Inter."]
+EXTRA_COMPARISONS = [
+    ("ARIMAX", "Regression + Inter.", "ergänzend: ARIMAX vs. Regression mit Interaktion"),
+    ("Chronos-2 + Kov.", "Regression + Inter.", "ergänzend: Chronos-2 + Kov. vs. Regression mit Interaktion"),
+]
 # Vorab festgelegt: (A, B, Frage). Differenz = MASE(A) - MASE(B).
 COMPARISONS = [
     ("ARIMA", "ARIMAX", "Nutzen Kovariaten, ökonometrisch"),
@@ -59,6 +66,11 @@ def load_forecasts(windows, panel) -> pd.DataFrame:
             d["model"] = name or d["variant"].map(
                 {"univariat": "Chronos-2", "kovariaten": "Chronos-2 + Kov."})
             parts.append(d[["store", "date", "yhat", "model"]])
+        reg = RESULTS / f"regression_{w}_prognosen.csv"
+        if reg.exists():
+            d = pd.read_csv(reg, parse_dates=["date"])
+            d["model"] = d["variant"].map({"ohne": "Regression", "interaktion": "Regression + Inter."})
+            parts.append(d[["store", "date", "yhat", "model"]])
         d = pd.concat(parts, ignore_index=True).assign(window=w)
         scale = (train - train.shift(M)).abs().mean()
         d["scale"] = d["store"].map(scale)
@@ -70,6 +82,8 @@ def load_forecasts(windows, panel) -> pd.DataFrame:
     df = pd.concat(frames, ignore_index=True)
 
     # Fairer Vergleich: nur Filialen, für die jedes Modell jedes Fenster liefert.
+    global MODELS
+    MODELS = [m for m in MODELS + EXTRA if m in set(df["model"])]
     expected = df.groupby("window")["date"].nunique().sum() * len(MODELS)
     n = df.groupby("store").size()
     dropped = sorted(n[n != expected].index)
@@ -101,19 +115,36 @@ def median_table(m) -> pd.DataFrame:
     return t
 
 
-def significance(m) -> pd.DataFrame:
-    wide = m.groupby(["store", "model"])["mase"].mean().unstack("model")
-    rows = []
-    for a, b, question in COMPARISONS:
-        d = wide[a] - wide[b]
-        rows.append({"A": a, "B": b, "Frage": question, "n": len(d),
-                     "median_diff_mase": d.median(), "anteil_B_besser": (d > 0).mean(),
-                     "p": wilcoxon(d).pvalue})
-    out = pd.DataFrame(rows)
-    order = out["p"].argsort().values            # Holm-Korrektur
-    adj = np.maximum.accumulate(out["p"].values[order] * np.arange(len(out), 0, -1))
-    out.loc[order, "p_holm"] = np.minimum(adj, 1)
+def _holm(p):
+    p = np.asarray(p, float)
+    order = p.argsort()
+    adj = np.maximum.accumulate(p[order] * np.arange(len(p), 0, -1))
+    out = np.empty_like(p)
+    out[order] = np.minimum(adj, 1)
     return out
+
+
+def significance(m) -> pd.DataFrame:
+    """Vorab festgelegte Vergleiche und, falls vorhanden, ergänzende Vergleiche.
+
+    Die Holm-Korrektur erfolgt getrennt je Gruppe.
+    """
+    wide = m.groupby(["store", "model"])["mase"].mean().unstack("model")
+    groups = [("vorab", COMPARISONS)]
+    if set(EXTRA) <= set(wide.columns):
+        groups.append(("ergänzend", EXTRA_COMPARISONS))
+    frames = []
+    for gruppe, comps in groups:
+        rows = []
+        for a, b, question in comps:
+            d = wide[a] - wide[b]
+            rows.append({"Gruppe": gruppe, "A": a, "B": b, "Frage": question, "n": len(d),
+                         "median_diff_mase": d.median(), "anteil_B_besser": (d > 0).mean(),
+                         "p": wilcoxon(d).pvalue})
+        g = pd.DataFrame(rows)
+        g["p_holm"] = _holm(g["p"])
+        frames.append(g)
+    return pd.concat(frames, ignore_index=True)
 
 
 def de(x, digits=3, sign=False):
@@ -132,6 +163,9 @@ def latex_table(t, windows, n) -> str:
              "    Modell & " + " & ".join(cols) + rf" & {last} & {last} \\", r"    \midrule"]
     best = {c: t[("mase", c)].idxmin() for c in cols}
     for name in MODELS:
+        if name == EXTRA[0]:
+            lines += [r"    \midrule",
+                      rf"    \multicolumn{{{len(cols) + 3}}}{{@{{}}l}}{{\textit{{Ergänzende Analyse}}}} \\"]
         cells = [rf"\textbf{{{de(t.loc[name, ('mase', c)])}}}" if best[c] == name
                  else de(t.loc[name, ("mase", c)]) for c in cols]
         cells += [f"{t.loc[name, ('mae_eur', last)]:.0f}",
@@ -149,10 +183,12 @@ def figure(t, windows, path):
     style = {"Saisonal naiv": ("D", gray, gray), "ARIMA": ("o", "white", blue),
              "ARIMAX": ("o", blue, blue), "Chronos-2": ("s", "white", orange),
              "Chronos-2 + Kov.": ("s", orange, orange)}
+    if "Regression + Inter." in t.index:
+        style["Regression + Inter."] = ("^", blue, blue)
     rows = windows + (["Mittel"] if len(windows) > 1 else [])
     fig, ax = plt.subplots(figsize=(6.3, 0.5 * len(rows) + 1.3))
     for i, w in enumerate(rows):
-        v = t[("mase", w)]
+        v = t[("mase", w)].reindex(list(style))
         ax.plot([v.min(), v.max()], [i, i], color="#d9d8d2", lw=1.5, zorder=1)
         for name, (mk, face, edge) in style.items():
             ax.scatter(v[name], i, marker=mk, s=55, facecolor=face, edgecolor=edge,
@@ -165,9 +201,9 @@ def figure(t, windows, path):
     ax.set_xlabel("MASE (Median über Filialen, kleiner ist besser)")
     ax.spines[["top", "right", "left"]].set_visible(False)
     ax.tick_params(axis="y", length=0)
-    fig.legend(*ax.get_legend_handles_labels(), loc="upper center", ncol=5, frameon=False,
+    fig.legend(*ax.get_legend_handles_labels(), loc="upper center", ncol=3 if len(style) > 5 else 5, frameon=False,
                fontsize=8, handletextpad=0.2, columnspacing=1.2)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.tight_layout(rect=(0, 0, 1, 0.88 if len(style) > 5 else 0.93))
     fig.savefig(path.with_suffix(".pdf"))
     fig.savefig(path.with_suffix(".png"), dpi=200)
     plt.close(fig)
